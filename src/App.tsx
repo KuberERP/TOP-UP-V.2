@@ -88,7 +88,12 @@ export default function App() {
     if (useAuth && token) headers['Authorization'] = `Bearer ${token}`;
     const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Request failed');
+    if (!res.ok) {
+      if (data.errors && Array.isArray(data.errors)) {
+        throw new Error(data.errors[0].msg || 'Validation failed');
+      }
+      throw new Error(data.message || 'Request failed');
+    }
     return data;
   };
 

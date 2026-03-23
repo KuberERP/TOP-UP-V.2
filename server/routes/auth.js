@@ -8,10 +8,12 @@ const router = express.Router();
 const ok = (req, res, next) => { const e = validationResult(req); if (!e.isEmpty()) return res.status(400).json({ success:false, errors:e.array() }); next(); };
 
 router.post('/register', [
-  body('firstName').trim().notEmpty(),
-  body('email').isEmail().normalizeEmail(),
-  body('password').isLength({min:8}).matches(/^(?=.*[A-Z])(?=.*[0-9])/).withMessage('Min 8 chars, 1 uppercase, 1 number'),
-  body('phone').optional().matches(/^(\+91)?[6-9]\d{9}$/),
+  body('firstName').trim().notEmpty().withMessage('First name is required'),
+  body('email').isEmail().normalizeEmail().withMessage('Invalid email address'),
+  body('password')
+    .isLength({min:8}).withMessage('Password must be at least 8 characters long')
+    .matches(/^(?=.*[A-Z])(?=.*[0-9])/).withMessage('Password must contain at least 1 uppercase letter and 1 number'),
+  body('phone').optional({ checkFalsy: true }).matches(/^(\+91)?[6-9]\d{9}$/).withMessage('Invalid Indian phone number format'),
 ], ok, async (req, res) => {
   try {
     const { firstName, lastName, email, password, phone } = req.body;
@@ -21,7 +23,10 @@ router.post('/register', [
     await sendEmailOtp(email, otp, 'verification');
     if (phone) sendSmsOtp(phone, otp, 'verification').catch(()=>{});
     res.status(201).json({ success:true, message:'Check your email for OTP.', userId:user.id });
-  } catch (err) { res.status(500).json({ success:false, message:'Registration failed.' }); }
+  } catch (err) {
+    console.error('[REGISTRATION_ERROR]', err);
+    res.status(500).json({ success:false, message: `Registration failed: ${err.message}` });
+  }
 });
 
 router.post('/verify-email', async (req, res) => {

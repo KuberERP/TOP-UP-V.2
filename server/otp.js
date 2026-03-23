@@ -46,7 +46,7 @@ const sendEmailOtp = async (email, otp, type = 'login') => {
   };
   const c = cfg[type] || cfg.login;
   if (!process.env.EMAIL_USER) { console.log(`[OTP-SIM] ${email} → ${otp}`); return; }
-  await transporter.sendMail({ from: process.env.EMAIL_FROM, to: email, subject: c.subject, html: otpHtml(otp, c.heading, c.sub) });
+  await transporter.sendMail({ from: process.env.EMAIL_FROM || process.env.EMAIL_USER, to: email, subject: c.subject, html: otpHtml(otp, c.heading, c.sub) });
 };
 
 const sendSmsOtp = async (phone, otp, type = 'login') => {
